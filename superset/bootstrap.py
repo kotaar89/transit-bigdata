@@ -67,13 +67,15 @@ def ensure_dataset(db_id, name, sql=None):
     ds_id = find("dataset", "table_name", name)
     if ds_id:
         if sql:
-            s.put(f"{URL}/api/v1/dataset/{ds_id}", json={"sql": sql})
-            s.put(f"{URL}/api/v1/dataset/{ds_id}/refresh")
+            r1 = s.put(f"{URL}/api/v1/dataset/{ds_id}", params={"override_columns": "true"}, json={"sql": sql})
+            r2 = s.put(f"{URL}/api/v1/dataset/{ds_id}/refresh")
             cols = s.get(f"{URL}/api/v1/dataset/{ds_id}").json()["result"]["columns"]
             upd = [{"id": c["id"], "column_name": c["column_name"],
                     "is_dttm": c["column_name"] in ("service_date", "window_start", "t", "pred_ts", "created_at")}
                    for c in cols]
-            s.put(f"{URL}/api/v1/dataset/{ds_id}", json={"columns": upd})
+            r3 = s.put(f"{URL}/api/v1/dataset/{ds_id}", json={"columns": upd})
+            print(f"UPD dataset {name} (id={ds_id}): sql={r1.status_code} refresh={r2.status_code} "
+                  f"dttm={r3.status_code} cols={[c['column_name'] for c in cols]}")
         return ds_id
     body = {"database": db_id, "schema": "transit", "table_name": name}
     if sql:
@@ -96,10 +98,15 @@ def metric(sql, label):
     return {"expressionType": "SQL", "sqlExpression": sql, "label": label}
 
 
-def ensure_chart(name, viz, ds_id, params, dash_id):
-    if find("chart", "slice_name", name):
-        return
+def ensure_chart(name, viz, ds_id, params, dash_id, update_existing=False):
+    chart_id = find("chart", "slice_name", name)
     params = {"viz_type": viz, "datasource": f"{ds_id}__table", **params}
+    if chart_id:
+        if update_existing:
+            r = s.put(f"{URL}/api/v1/chart/{chart_id}", json={
+                "params": json.dumps(params), "datasource_id": ds_id, "datasource_type": "table"})
+            print(("UPD " if r.ok else "ERR ") + name, "" if r.ok else r.text[:200])
+        return
     r = s.post(f"{URL}/api/v1/chart/", json={
         "slice_name": name, "viz_type": viz, "datasource_id": ds_id, "datasource_type": "table",
         "params": json.dumps(params), "dashboards": [dash_id]})
@@ -127,8 +134,7 @@ def main():
         "ds_live_5min": ensure_dataset(db, "ds_live_5min", """
             SELECT toDateTime(window_start_epoch, 'Europe/Moscow') AS window_start,
                    route_short_name, n_arrivals, avg_delay_min, p90_delay_min, on_time_share
-            FROM transit.route_delay_5min FINAL
-            WHERE window_start_epoch >= toUnixTimestamp(now() - INTERVAL 6 HOUR)"""),
+            FROM transit.route_delay_5min FINAL"""),
     }
     dash_id = find("dashboard", "dashboard_title", DASH_TITLE)
     if not dash_id:
@@ -165,9 +171,9 @@ def main():
                  {"x_axis": "model_name", "metrics": [metric("avg(mae_min)", "MAE, мин")],
                   "groupby": [], "row_limit": 10, "x_axis_sort_asc": True}, dash_id)
     ensure_chart("Онлайн: задержка по маршрутам (5 мин)", "echarts_timeseries_line", ds["ds_live_5min"],
-                 {"x_axis": "window_start", "time_grain_sqla": "PT5M",
+                 {"x_axis": "window_start",
                   "metrics": [metric("avg(avg_delay_min)", "Задержка, мин")], "groupby": [],
-                  "row_limit": 5000}, dash_id)
+                  "row_limit": 5000}, dash_id, update_existing=True)
     ensure_chart("Онлайн: ошибка прогноза vs «текущая задержка»", "echarts_timeseries_line",
                  ds["v_prediction_quality"],
                  {"x_axis": "t", "time_grain_sqla": "PT15M",
