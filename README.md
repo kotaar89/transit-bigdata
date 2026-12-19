@@ -166,20 +166,3 @@ docs/                    результаты проверки, ручная н�
 > Данные синтетические, это честно указано в отчёте. Генератор пишет стандартный GTFS, поэтому
 > `data/gtfs` можно заменить реальным фидом города, а продюсер — адаптером к GTFS-realtime.
 
-## Полезные запросы ClickHouse (`make ch`)
-
-```sql
-SELECT * FROM v_daily ORDER BY service_date;
-SELECT * FROM v_bottlenecks ORDER BY avg_delay_growth_min DESC LIMIT 10;
-SELECT model, mae_min, within_1min FROM model_metrics WHERE run_id = (SELECT max(run_id) FROM model_metrics);
-SELECT * FROM v_prediction_quality ORDER BY t DESC LIMIT 20;      -- онлайн-качество прогноза
-SELECT * FROM benchmark ORDER BY created_at DESC;                 -- pandas vs Spark
-```
-
-## Если что-то не работает
-
-- **Spark-задача висит в WAITING**: стрим занимает 2 ядра, а батчу нужно ещё 4. Остановите стрим (`make stream-stop`) или увеличьте `SPARK_WORKER_CORES`.
-- **OOM у воркера**: уменьшите `DAYS` или поднимите `SPARK_WORKER_MEMORY` и память Docker.
-- **ClickHouse: Authentication failed**: том создан со старым паролем, выполните `make clean`.
-- **В Superset часть графиков с ошибкой**: соберите их руками по `docs/superset_manual.md` (это 5 минут).
-- **Стрим пишет «модели пока нет»**: это нормально до первого `make bootstrap`/`make train`. Прибытия и агрегаты всё равно считаются.
