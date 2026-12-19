@@ -135,6 +135,17 @@ def main():
             SELECT toDateTime(window_start_epoch, 'Europe/Moscow') AS window_start,
                    route_short_name, n_arrivals, avg_delay_min, p90_delay_min, on_time_share
             FROM transit.route_delay_5min FINAL"""),
+        "ds_stops_map": ensure_dataset(db, "ds_stops_map", """
+            SELECT
+                s.stop_id AS stop_id,
+                any(s.stop_name) AS stop_name,
+                any(s.zone) AS zone,
+                any(s.stop_lat) AS stop_lat,
+                any(s.stop_lon) AS stop_lon,
+                round(coalesce(avg(a.delay_sec) / 60.0, 0), 2) AS avg_delay_min
+            FROM transit.dim_stops AS s
+            LEFT JOIN transit.arrivals AS a ON a.stop_id = s.stop_id
+            GROUP BY s.stop_id"""),
     }
     dash_id = find("dashboard", "dashboard_title", DASH_TITLE)
     if not dash_id:
@@ -180,6 +191,19 @@ def main():
                   "metrics": [metric("avg(mae_model_min)", "Модель"),
                               metric("avg(mae_persistence_min)", "Текущая задержка")],
                   "groupby": [], "row_limit": 5000}, dash_id, update_existing=True)
+    ensure_chart("Карта остановок города (по зонам)", "deck_scatter", ds["ds_stops_map"],
+                 {"spatial": {"type": "latlong", "lonCol": "stop_lon", "latCol": "stop_lat"},
+                  "viewport": {"longitude": 37.6175, "latitude": 55.7520, "zoom": 10.5, "bearing": 0, "pitch": 0},
+                  "point_radius_fixed": {"type": "fix", "value": 8},
+                  "point_unit": "square_pixels",
+                  "dimension": "zone",
+                  "color_picker": {"r": 0, "g": 122, "b": 135, "a": 0.9},
+                  "autozoom": True,
+                  "row_limit": 5000,
+                  "tooltip_contents": ["stop_name", "zone", "avg_delay_min"],
+                  "map_renderer": "maplibre",
+                  "mapbox_style": "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"},
+                 dash_id, update_existing=True)
     print(f"Дашборд: {URL}/superset/dashboard/transit/")
 
 
