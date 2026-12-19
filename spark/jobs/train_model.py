@@ -5,6 +5,7 @@
   s3a://lake/models/delay_gbt/latest      — PipelineModel
   s3a://lake/gold/hist_inc_ahead          — историческая «норма» (нужна стриму)
   ClickHouse transit.model_metrics        — метрики каждого запуска
+  1
 """
 import argparse
 import json
