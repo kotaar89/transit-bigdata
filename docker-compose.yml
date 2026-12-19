@@ -207,7 +207,7 @@ services:
     volumes:
       - ./superset:/app/bootstrap
       - superset-home:/app/superset_home
-    command: ["bash", "/app/bootstrap/start.sh"]
+    command: ["bash", "-c", "tr -d '\\r' < /app/bootstrap/start.sh > /tmp/start.sh && exec bash /tmp/start.sh"]
 
 volumes:
   minio-data:
