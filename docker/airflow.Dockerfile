@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jre-
  && ln -s "$(dirname "$(dirname "$(readlink -f "$(which java)")")")" /usr/lib/jvm/default-java \
  && rm -rf /var/lib/apt/lists/*
 COPY docker/download_jars.sh /tmp/download_jars.sh
-RUN bash /tmp/download_jars.sh /opt/jars
+RUN sed -i 's/\r$//' /tmp/download_jars.sh && bash /tmp/download_jars.sh /opt/jars
 ENV JAVA_HOME=/usr/lib/jvm/default-java
 RUN mkdir -p /opt/airflow/db && chown -R airflow: /opt/airflow/db
 USER airflow
