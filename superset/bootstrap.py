@@ -176,10 +176,10 @@ def main():
                   "row_limit": 5000}, dash_id, update_existing=True)
     ensure_chart("Онлайн: ошибка прогноза vs «текущая задержка»", "echarts_timeseries_line",
                  ds["v_prediction_quality"],
-                 {"x_axis": "t", "time_grain_sqla": "PT15M",
+                 {"x_axis": "t", "markerEnabled": True,
                   "metrics": [metric("avg(mae_model_min)", "Модель"),
                               metric("avg(mae_persistence_min)", "Текущая задержка")],
-                  "groupby": [], "row_limit": 5000}, dash_id)
+                  "groupby": [], "row_limit": 5000}, dash_id, update_existing=True)
     print(f"Дашборд: {URL}/superset/dashboard/transit/")
 
 
