@@ -66,6 +66,14 @@ def ensure_db():
 def ensure_dataset(db_id, name, sql=None):
     ds_id = find("dataset", "table_name", name)
     if ds_id:
+        if sql:
+            s.put(f"{URL}/api/v1/dataset/{ds_id}", json={"sql": sql})
+            s.put(f"{URL}/api/v1/dataset/{ds_id}/refresh")
+            cols = s.get(f"{URL}/api/v1/dataset/{ds_id}").json()["result"]["columns"]
+            upd = [{"id": c["id"], "column_name": c["column_name"],
+                    "is_dttm": c["column_name"] in ("service_date", "window_start", "t", "pred_ts", "created_at")}
+                   for c in cols]
+            s.put(f"{URL}/api/v1/dataset/{ds_id}", json={"columns": upd})
         return ds_id
     body = {"database": db_id, "schema": "transit", "table_name": name}
     if sql:
@@ -117,9 +125,10 @@ def main():
             FROM transit.model_metrics
             WHERE run_id = (SELECT max(run_id) FROM transit.model_metrics)"""),
         "ds_live_5min": ensure_dataset(db, "ds_live_5min", """
-            SELECT window_start, route_short_name, n_arrivals, avg_delay_min, p90_delay_min, on_time_share
+            SELECT toDateTime(window_start_epoch, 'Europe/Moscow') AS window_start,
+                   route_short_name, n_arrivals, avg_delay_min, p90_delay_min, on_time_share
             FROM transit.route_delay_5min FINAL
-            WHERE window_start >= now() - INTERVAL 6 HOUR"""),
+            WHERE window_start_epoch >= toUnixTimestamp(now() - INTERVAL 6 HOUR)"""),
     }
     dash_id = find("dashboard", "dashboard_title", DASH_TITLE)
     if not dash_id:
