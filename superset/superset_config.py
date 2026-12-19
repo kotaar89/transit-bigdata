@@ -7,3 +7,11 @@ WTF_CSRF_ENABLED = True
 WTF_CSRF_EXEMPT_LIST = ["superset.views.core.log", "superset.charts.data.api.data"]
 BABEL_DEFAULT_LOCALE = "ru"
 LANGUAGES = {"ru": {"flag": "ru", "name": "Русский"}, "en": {"flag": "us", "name": "English"}}
+
+# Бесплатная подложка карт для Deck.gl без ключа Mapbox
+DEFAULT_MAP_RENDERER = "maplibre"
+DECKGL_BASE_MAP = [
+    ["https://basemaps.cartocdn.com/gl/positron-gl-style/style.json", "Carto Light"],
+    ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", "OpenStreetMap"],
+]
+TALISMAN_ENABLED = False

@@ -202,6 +202,7 @@ def main():
                   "row_limit": 5000,
                   "tooltip_contents": ["stop_name", "zone", "avg_delay_min"],
                   "map_renderer": "maplibre",
+                  "map_style": "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
                   "mapbox_style": "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"},
                  dash_id, update_existing=True)
     print(f"Дашборд: {URL}/superset/dashboard/transit/")
