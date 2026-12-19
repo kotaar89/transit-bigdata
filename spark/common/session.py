@@ -1,4 +1,4 @@
-"""Общие настройки: SparkSession с доступом к S3 (MinIO / VK Object Storage) и ClickHouse."""
+"""Общие настройки: SparkSession с доступом к S3 (MinIO) и ClickHouse."""
 from __future__ import annotations
 
 import os

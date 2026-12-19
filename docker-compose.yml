@@ -1,10 +1,4 @@
-# Локальный стенд, повторяющий архитектуру VK Cloud:
-#   Kafka            ~ VK Cloud Kafka (Managed)
-#   MinIO (S3)       ~ VK Object Storage
-#   Spark standalone ~ VK Cloud Spark / Data Platform
-#   ClickHouse       ~ VK Cloud ClickHouse (Managed)
-#   Airflow          ~ VK Cloud Airflow
-#   Superset         ~ BI-витрина
+# Локальный стенд аналитической платформы городского транспорта
 name: transit
 
 x-spark-env: &spark-env

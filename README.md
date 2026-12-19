@@ -1,13 +1,12 @@
-# 🚌 Аналитическая платформа городского транспорта в реальном времени
+# Аналитическая платформа городского транспорта в реальном времени
 
-Учебный Big Data-проект (курс Samsung × VK Cloud). Платформа принимает поток GPS-отметок
-общественного транспорта, считает задержки относительно расписания, находит «узкие места»
+Платформа принимает поток GPS-отметок общественного транспорта, считает задержки относительно расписания, находит «узкие места»
 маршрутов и **прогнозирует задержку на 3 остановки вперёд** точнее простых подходов.
 
 | Что | Чем |
 |---|---|
 | Поток GPS-отметок (формат GTFS-realtime) | **Kafka** |
-| Озеро данных bronze → silver → gold (Parquet) | **S3**: MinIO локально, VK Object Storage в облаке |
+| Озеро данных bronze → silver → gold (Parquet) | **S3 (MinIO)** |
 | Стриминг + батч + ML | **Apache Spark 3.5** (Structured Streaming, MLlib GBT) |
 | Аналитическое хранилище и витрины | **ClickHouse** |
 | Оркестрация (ночной пересчёт и переобучение) | **Airflow** |
@@ -59,7 +58,7 @@ Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-> 💡 **Если на ПК 16 ГБ RAM или меньше:**  
+> **Если на ПК 16 ГБ RAM или меньше:**  
 > Рекомендуется в `.env` выставить:
 > ```env
 > SPARK_WORKER_CORES=2
@@ -135,7 +134,7 @@ airflow/dags/            transit_bootstrap (разовая загрузка), tr
 superset/                конфиг и автосоздание дашборда через API
 scripts/local_validation.py  проверка модели без кластера (pandas + sklearn)
 tests/                   pytest на генератор
-docs/                    результаты проверки, ручная настройка Superset, деплой в VK Cloud
+docs/                    результаты проверки, ручная настройка Superset
 ```
 
 ## ML: прогноз задержки на 3 остановки вперёд
@@ -164,25 +163,6 @@ docs/                    результаты проверки, ручная н�
 но не идентичными: другая реализация бустинга и выборка 50%. Реальные метрики каждого запуска пишутся в
 `transit.model_metrics`.
 
-> ⚠️ Данные синтетические, это честно указано в отчёте. Генератор пишет стандартный GTFS, поэтому
+> Данные синтетические, это честно указано в отчёте. Генератор пишет стандартный GTFS, поэтому
 > `data/gtfs` можно заменить реальным фидом города, а продюсер — адаптером к GTFS-realtime.
 
-## Полезные запросы ClickHouse (`make ch`)
-
-```sql
-SELECT * FROM v_daily ORDER BY service_date;
-SELECT * FROM v_bottlenecks ORDER BY avg_delay_growth_min DESC LIMIT 10;
-SELECT model, mae_min, within_1min FROM model_metrics WHERE run_id = (SELECT max(run_id) FROM model_metrics);
-SELECT * FROM v_prediction_quality ORDER BY t DESC LIMIT 20;      -- онлайн-качество прогноза
-SELECT * FROM benchmark ORDER BY created_at DESC;                 -- pandas vs Spark
-```
-
-## Если что-то не работает
-
-- **Spark-задача висит в WAITING**: стрим занимает 2 ядра, а батчу нужно ещё 4. Остановите стрим (`make stream-stop`) или увеличьте `SPARK_WORKER_CORES`.
-- **OOM у воркера**: уменьшите `DAYS` или поднимите `SPARK_WORKER_MEMORY` и память Docker.
-- **ClickHouse: Authentication failed**: том создан со старым паролем, выполните `make clean`.
-- **В Superset часть графиков с ошибкой**: соберите их руками по `docs/superset_manual.md` (это 5 минут).
-- **Стрим пишет «модели пока нет»**: это нормально до первого `make bootstrap`/`make train`. Прибытия и агрегаты всё равно считаются.
-
-Перенос в VK Cloud описан в [docs/vk_cloud.md](docs/vk_cloud.md).
